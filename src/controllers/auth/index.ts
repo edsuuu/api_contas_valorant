@@ -25,7 +25,7 @@ class authController {
         // console.log('User before token generation:', { id, email, permission });
 
         const token = jwt.sign({ id, login, permission }, process.env.TOKEN_SECRET as string, {
-            expiresIn: process.env.TOKEN_EXPIRATION,
+            expiresIn: process.env.TOKEN_EXPIRATION as jwt.SignOptions['expiresIn'],
         });
 
         return res.json({ token, user: { nome: user.nome, login, id, permission, email } });
