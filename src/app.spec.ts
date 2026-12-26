@@ -144,6 +144,12 @@ describe('rotas sem login', () => {
     ])('%s %s responde 401', async (method, path) => {
         expect((await call(method, path)).status).toBe(401);
     });
+
+    it('token sem identificação responde 401', async () => {
+        const Authorization = `Bearer ${jwt.sign({ permission: 'user' }, process.env.TOKEN_SECRET as string)}`;
+
+        expect((await call('GET', '/contas', { headers: { Authorization } })).status).toBe(401);
+    });
 });
 
 describe('contas', () => {
