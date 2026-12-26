@@ -1,4 +1,4 @@
-import express, { Express } from 'express';
+import express, { Express, NextFunction, Request, Response } from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -14,17 +14,7 @@ import logger from './middleware/logger';
 
 dotenv.config();
 
-const whitelist = ['http://localhost:3000', 'http://localhost:5173'];
-
-const corsOptions: cors.CorsOptions = {
-    origin: function (origin, callback) {
-        if (whitelist.indexOf(origin as string) !== -1 || !origin) {
-            callback(null, true);
-        } else {
-            callback(new Error('Not allowed by CORS'));
-        }
-    },
-};
+const corsOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:5173').split(',').map((origin) => origin.trim());
 
 class App {
     public app: Express;
@@ -33,11 +23,13 @@ class App {
         this.app = express();
         this.middlewares();
         this.routes();
+        this.app.use(this.handleError);
         this.connectionDB();
     }
 
     middlewares() {
-        this.app.use(cors(corsOptions));
+        this.app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
+        this.app.use(cors({ origin: corsOrigins }));
         this.app.use(helmet());
         this.app.use(express.urlencoded({ extended: true }));
         this.app.use(express.json());
@@ -50,6 +42,15 @@ class App {
         this.app.use('/api/contas/', contaRoute);
         this.app.use('/api/user/', userRoute);
         this.app.use('/api/login/', authRoute);
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    handleError(error: Error & { status?: number }, req: Request, res: Response, next: NextFunction) {
+        const status = error.status ?? 500;
+
+        if (status >= 500) console.error(error);
+
+        res.status(status).json({ errors: [status < 500 ? 'Pedido inválido' : 'Ocorreu um erro interno.'] });
     }
 
     async connectionDB() {

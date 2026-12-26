@@ -24,6 +24,8 @@ export default (req: Request, res: Response, next: NextFunction): Response | voi
         const dados = jwt.verify(token, process.env.TOKEN_SECRET as string) as JwtPayload;
         const { id, login, permission } = dados;
 
+        if (!id) return res.status(401).json({ error: 'Token Invalido' });
+
         // console.log(dados);
 
         (req as CustomRequest).userId = id;

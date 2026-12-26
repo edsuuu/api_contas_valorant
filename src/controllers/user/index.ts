@@ -1,12 +1,8 @@
 import { Request, Response } from 'express';
-import mongoose from 'mongoose';
-import UserModel, { IUser } from '../../models/UserModel';
+import UserModel from '../../models/UserModel';
 import { IGetUserAuthInfoRequest } from './userTypes';
-
-interface MongoError extends Error {
-    code?: number;
-    kind?: string;
-}
+import saveFields from '../saveFields';
+import sendError from '../sendError';
 
 class UserController {
     async test(req: Request, res: Response) {
@@ -15,9 +11,14 @@ class UserController {
         return res.status(200).json('ok');
     }
 
-    async show(req: Request, res: Response): Promise<Response> {
+    async show(req: IGetUserAuthInfoRequest, res: Response): Promise<Response> {
         try {
             const { id } = req.params;
+
+            if (id !== req.userId && req.userPermission !== 'admin') {
+                return res.status(403).json({ errors: ['Acesso negado'] });
+            }
+
             const listarUsuarios = await UserModel.findById(id, { password_hash: 0, __v: 0 }).exec();
             return res.status(200).json(listarUsuarios);
         } catch (error) {
@@ -27,11 +28,13 @@ class UserController {
 
     async update(req: IGetUserAuthInfoRequest, res: Response): Promise<Response> {
         try {
-            const atualizarUsuario = await UserModel.findByIdAndUpdate(req.userId, req.body as IUser, { new: true }).exec();
+            const atualizarUsuario = await UserModel.findById(req.userId).exec();
 
             if (!atualizarUsuario) {
                 return res.status(404).json({ errors: ['Conta não encontrada'] });
             }
+
+            await saveFields(atualizarUsuario, req.body, ['nome', 'email', 'login', 'password']);
 
             const { _id, nome, email, login } = atualizarUsuario;
 
@@ -40,13 +43,7 @@ class UserController {
                 usuario_atualizado: { _id, nome, email, login },
             });
         } catch (error) {
-            const mongoError = error as MongoError;
-            console.log(mongoError);
-            if (mongoError instanceof mongoose.Error.CastError && mongoError.kind === 'ObjectId') {
-                return res.status(400).json({ error: 'Este ID não existe.' });
-            } else {
-                return res.status(500).json({ error: 'Ocorreu um erro interno.' });
-            }
+            return sendError(error, res);
         }
     }
 
@@ -69,13 +66,7 @@ class UserController {
                 usuario_deletado: user.email,
             });
         } catch (error) {
-            const mongoError = error as MongoError;
-            console.log(mongoError);
-            if (mongoError instanceof mongoose.Error.CastError && mongoError.kind === 'ObjectId') {
-                return res.status(400).json({ error: 'Este ID não existe.' });
-            } else {
-                return res.status(500).json({ error: 'Ocorreu um erro interno.' });
-            }
+            return sendError(error, res);
         }
     }
 }

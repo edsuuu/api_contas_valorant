@@ -1,14 +1,9 @@
 import { Request, Response } from 'express';
-import mongoose from 'mongoose';
-import UserModel, { IUser } from '../../models/UserModel';
-import { IGetUserAuthInfoRequest } from '../user/userTypes';
+import UserModel from '../../models/UserModel';
+import saveFields from '../saveFields';
+import sendError from '../sendError';
 import fs from 'fs';
 import path from 'path';
-
-interface MongoError extends Error {
-    code?: number;
-    kind?: string;
-}
 
 class adminController {
     dash(req: Request, res: Response) {
@@ -54,45 +49,29 @@ class adminController {
 
     async criarUser(req: Request, res: Response): Promise<Response> {
         try {
-            //persistencia
-            if (!req.body.permission) {
-                req.body.permission = 'user';
-            }
-
-            const novoUsuario = new UserModel(req.body as IUser);
-
-            await novoUsuario.validate();
-            await novoUsuario.save();
-
-            const { _id, nome, email, login, permission } = novoUsuario;
+            const { nome, email, login, password, permission } = req.body;
+            const novoUsuario = await UserModel.create({ nome, email, login, password: password ?? '', permission: permission || 'user' });
 
             return res.status(201).json({
                 msg: 'Usuário criado com sucesso!',
-                novo_usuario: { _id, nome, login, email, permission },
+                novo_usuario: { _id: novoUsuario._id, nome: novoUsuario.nome, login: novoUsuario.login, email: novoUsuario.email, permission: novoUsuario.permission },
             });
         } catch (error) {
-            const mongoError = error as MongoError;
-            if (mongoError instanceof mongoose.Error.ValidationError) {
-                const validationErrors = Object.values(mongoError.errors).map((err) => (err as mongoose.Error.ValidatorError).message);
-                return res.status(400).json({ errors: validationErrors });
-            } else if (mongoError.code === 11000) {
-                return res.status(400).json({ error: 'Email já existe' });
-            } else {
-                console.error('Erro ao criar Usuário:', mongoError);
-                return res.status(500).json({ error: 'Erro interno do servidor' });
-            }
+            return sendError(error, res);
         }
     }
 
-    async updateUser(req: IGetUserAuthInfoRequest, res: Response): Promise<Response> {
+    async updateUser(req: Request, res: Response): Promise<Response> {
         try {
             const { id } = req.params;
 
-            const atualizarUsuario = await UserModel.findByIdAndUpdate(id, req.body as IUser, { new: true }).exec();
+            const atualizarUsuario = await UserModel.findById(id).exec();
 
             if (!atualizarUsuario) {
                 return res.status(404).json({ errors: ['Conta não encontrada'] });
             }
+
+            await saveFields(atualizarUsuario, req.body, ['nome', 'email', 'login', 'permission']);
 
             const { _id, nome, email, login } = atualizarUsuario;
 
@@ -101,45 +80,25 @@ class adminController {
                 usuario_atualizado: { _id, nome, login, email },
             });
         } catch (error) {
-            const mongoError = error as MongoError;
-            // console.log(mongoError);
-            if (mongoError instanceof mongoose.Error.CastError && mongoError.kind === 'ObjectId') {
-                return res.status(400).json({ error: 'Este ID não existe.' });
-            } else {
-                return res.status(500).json({ error: 'Ocorreu um erro interno.' });
-            }
+            return sendError(error, res);
         }
     }
 
-    async deleteUser(req: IGetUserAuthInfoRequest, res: Response): Promise<Response> {
+    async deleteUser(req: Request, res: Response): Promise<Response> {
         try {
             const { id } = req.params;
-            console.log(id);
-
-            if (!id) {
-                return res.status(400).json({ errors: ['ID não informado'] });
-            }
-
-            const user = await UserModel.findById(id).exec();
+            const user = await UserModel.findByIdAndDelete(id).exec();
 
             if (!user) {
                 return res.status(404).json({ errors: ['Usuário não encontrado'] });
             }
-
-            await UserModel.deleteOne({ _id: req.userId }).exec();
 
             return res.status(200).json({
                 msg: 'Usuário deletado com sucesso',
                 usuario_deletado: user.email,
             });
         } catch (error) {
-            const mongoError = error as MongoError;
-            console.log(mongoError);
-            if (mongoError instanceof mongoose.Error.CastError && mongoError.kind === 'ObjectId') {
-                return res.status(400).json({ error: 'Este ID não existe.' });
-            } else {
-                return res.status(500).json({ error: 'Ocorreu um erro interno.' });
-            }
+            return sendError(error, res);
         }
     }
 }
