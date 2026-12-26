@@ -15,13 +15,13 @@ const dbName = process.env.DB_NAME;
 const dbHost = process.env.DB_HOST;
 
 // Verificar se todas as variáveis de ambiente necessárias estão definidas
-if (!dbUser || !dbPassword || !dbName || !dbHost) {
+if (!process.env.DB_URL && (!dbUser || !dbPassword || !dbName || !dbHost)) {
     throw new Error('Uma ou mais variáveis de ambiente do banco de dados não estão definidas');
 }
 
 // Exportar a configuração do banco de dados como um módulo
 const databaseConfig: DataBaseInterface = {
-    url: `mongodb+srv://${dbUser}:${dbPassword}@${dbHost}.srj7emp.mongodb.net/${dbName}?retryWrites=true&w=majority&appName=${dbHost}`,
+    url: process.env.DB_URL || `mongodb+srv://${dbUser}:${dbPassword}@${dbHost}.srj7emp.mongodb.net/${dbName}?retryWrites=true&w=majority&appName=${dbHost}`,
 };
 
 export default databaseConfig;

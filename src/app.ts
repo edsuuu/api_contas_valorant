@@ -14,17 +14,7 @@ import logger from './middleware/logger';
 
 dotenv.config();
 
-const whitelist = ['http://localhost:3000', 'http://localhost:5173'];
-
-const corsOptions: cors.CorsOptions = {
-    origin: function (origin, callback) {
-        if (whitelist.indexOf(origin as string) !== -1 || !origin) {
-            callback(null, true);
-        } else {
-            callback(new Error('Not allowed by CORS'));
-        }
-    },
-};
+const corsOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:5173').split(',').map((origin) => origin.trim());
 
 class App {
     public app: Express;
@@ -39,7 +29,7 @@ class App {
 
     middlewares() {
         this.app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
-        this.app.use(cors(corsOptions));
+        this.app.use(cors({ origin: corsOrigins }));
         this.app.use(helmet());
         this.app.use(express.urlencoded({ extended: true }));
         this.app.use(express.json());
