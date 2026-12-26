@@ -18,4 +18,5 @@
     "include": [
         "src" //ARQUIVO DE ENTRADA
     ],
+    "exclude": ["src/**/*.spec.ts"], //TESTES FORA DO BUILD
 }
