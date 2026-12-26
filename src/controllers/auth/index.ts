@@ -1,7 +1,11 @@
 import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import UserModel from '../../models/UserModel';
+import LoginLimiter from '../../middleware/loginLimiter';
 import sendError from '../sendError';
+
+const attemptsByAddress = new LoginLimiter(10);
+const attemptsByLogin = new LoginLimiter(100);
 
 class authController {
     async store(req: Request, res: Response): Promise<Response> {
@@ -10,6 +14,12 @@ class authController {
 
             if (typeof login !== 'string' || typeof password !== 'string' || !login || !password || login.length > 255) {
                 return res.status(401).json({ errors: ['Credenciais inválidas'] });
+            }
+
+            const addressKey = `${req.ip}|${login}`;
+
+            if (!attemptsByAddress.allow(addressKey) || !attemptsByLogin.allow(login)) {
+                return res.status(429).json({ errors: ['Muitas tentativas de login. Tente de novo em 15 minutos.'] });
             }
 
             const user = await UserModel.findOne({ login }).exec();
@@ -21,6 +31,9 @@ class authController {
             if (!(await user.passwordIsValid(password))) {
                 return res.status(401).json({ errors: ['Senha inválida'] });
             }
+
+            attemptsByAddress.clear(addressKey);
+            attemptsByLogin.clear(login);
 
             const { id, permission, email } = user;
 

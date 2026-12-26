@@ -38,6 +38,7 @@ class App {
     }
 
     middlewares() {
+        this.app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
         this.app.use(cors(corsOptions));
         this.app.use(helmet());
         this.app.use(express.urlencoded({ extended: true }));
