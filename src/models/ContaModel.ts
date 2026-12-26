@@ -4,6 +4,7 @@ interface IConta extends Document {
     dono_conta: string;
     login_conta: string;
     senha_conta: string;
+    owner?: mongoose.Types.ObjectId;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -47,6 +48,10 @@ const ContasSchema = new Schema<IConta>(
                 },
                 message: 'Campo senha tem que ter entre 3 a 20 caracteres',
             },
+        },
+        owner: {
+            type: Schema.Types.ObjectId,
+            ref: 'users',
         },
     },
     { timestamps: true },
