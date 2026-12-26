@@ -67,10 +67,11 @@ const UserSchema = new Schema<IUser>(
 
 UserSchema.virtual('password')
     .set(function (this: IUser, password: string) {
-        this._password = password;
-        if (password.length < 6 || password.length >= 30) {
-            throw new Error('Campo senha tem que ter entre 6 a 30 caracteres');
+        if (typeof password !== 'string' || password.length < 6 || password.length >= 30) {
+            this.invalidate('password', 'Campo senha tem que ter entre 6 a 30 caracteres');
+            return;
         }
+        this._password = password;
         this.password_hash = bcryptjs.hashSync(password, 10);
     })
     .get(function (this: IUser) {
