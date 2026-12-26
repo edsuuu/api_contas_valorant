@@ -126,7 +126,7 @@ class adminController {
                 return res.status(404).json({ errors: ['Usuário não encontrado'] });
             }
 
-            await UserModel.deleteOne({ _id: req.userId }).exec();
+            await UserModel.deleteOne({ _id: id }).exec();
 
             return res.status(200).json({
                 msg: 'Usuário deletado com sucesso',
