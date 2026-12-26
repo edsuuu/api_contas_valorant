@@ -19,7 +19,7 @@ userRoute.get('/:id', loginRequired, (req: Request, res: Response) => {
     userController.show(req, res);
 });
 
-userRoute.put('/edit/', (req: Request, res: Response) => {
+userRoute.put('/edit/', loginRequired, (req: Request, res: Response) => {
     logger.info('PUT: /', { ip: (req as any).clientIp });
     userController.update(req, res);
 });

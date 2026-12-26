@@ -14,6 +14,11 @@ class UserController {
     async show(req: IGetUserAuthInfoRequest, res: Response): Promise<Response> {
         try {
             const { id } = req.params;
+
+            if (id !== req.userId && req.userPermission !== 'admin') {
+                return res.status(403).json({ errors: ['Acesso negado'] });
+            }
+
             const listarUsuarios = await UserModel.findById(id, { password_hash: 0, __v: 0 }).exec();
             return res.status(200).json(listarUsuarios);
         } catch (error) {
