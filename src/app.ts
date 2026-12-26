@@ -1,4 +1,4 @@
-import express, { Express } from 'express';
+import express, { Express, NextFunction, Request, Response } from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -33,6 +33,7 @@ class App {
         this.app = express();
         this.middlewares();
         this.routes();
+        this.app.use(this.handleError);
         this.connectionDB();
     }
 
@@ -50,6 +51,15 @@ class App {
         this.app.use('/api/contas/', contaRoute);
         this.app.use('/api/user/', userRoute);
         this.app.use('/api/login/', authRoute);
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    handleError(error: Error & { status?: number }, req: Request, res: Response, next: NextFunction) {
+        const status = error.status ?? 500;
+
+        if (status >= 500) console.error(error);
+
+        res.status(status).json({ errors: [status < 500 ? 'Pedido inválido' : 'Ocorreu um erro interno.'] });
     }
 
     async connectionDB() {
