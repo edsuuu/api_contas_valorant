@@ -4,6 +4,7 @@ import UserModel from '../../models/UserModel';
 import LoginLimiter from '../../middleware/loginLimiter';
 import sendError from '../sendError';
 
+const attemptsByIp = new LoginLimiter(100);
 const attemptsByAddress = new LoginLimiter(10);
 const attemptsByLogin = new LoginLimiter(100);
 
@@ -16,9 +17,10 @@ class authController {
                 return res.status(401).json({ errors: ['Credenciais inválidas'] });
             }
 
-            const addressKey = `${req.ip}|${login}`;
+            const network = LoginLimiter.networkOf(req.ip);
+            const addressKey = `${network}|${login}`;
 
-            if (!attemptsByAddress.allow(addressKey) || !attemptsByLogin.allow(login)) {
+            if (!attemptsByIp.allow(network) || !attemptsByAddress.allow(addressKey) || !attemptsByLogin.allow(login)) {
                 return res.status(429).json({ errors: ['Muitas tentativas de login. Tente de novo em 15 minutos.'] });
             }
 

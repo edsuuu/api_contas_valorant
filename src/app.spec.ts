@@ -122,6 +122,38 @@ describe('login', () => {
         expect(statuses[99]).toBe(401);
         expect(statuses[100]).toBe(429);
     });
+
+    it('limita as tentativas de um mesmo IP em logins diferentes, e entrar com sucesso não zera essa contagem', async () => {
+        const attempt = (login: string, address: string) => call('POST', '/login', { body: { login, password: PASSWORD }, headers: { 'X-Forwarded-For': address } });
+        const statuses: number[] = [];
+        for (let index = 0; index < 99; index++) {
+            const { status } = await attempt(`inexistente-${index}`, `10.0.0.${index}, 203.0.113.9`);
+            statuses.push(status);
+        }
+
+        expect(new Set(statuses)).toEqual(new Set([401]));
+        expect((await attempt('ana', '203.0.113.9')).status).toBe(200);
+        expect((await attempt('ana', '203.0.113.9')).status).toBe(429);
+        expect((await attempt('ana', '203.0.113.10')).status).toBe(200);
+    });
+
+    it.each([
+        ['IPv6 da mesma rede, abreviado ou por extenso', '2001:db8:0:1::5', '2001:0DB8:0000:0001:aaaa:bbbb:cccc:dddd', '2001:db8:0:2::5'],
+        ['IPv4 escrito dentro de IPv6 e IPv4 puro', '::ffff:203.0.113.20', '203.0.113.20', '::ffff:203.0.113.21'],
+    ])('os dois limites por endereço somam %s', async (_name, first, second, other) => {
+        const attempt = async (login: string, address: string) => (await call('POST', '/login', { body: { login, password: PASSWORD }, headers: { 'X-Forwarded-For': address } })).status;
+        const sameLogin = `mesmo-${first}`;
+
+        for (let index = 0; index < 10; index++) expect(await attempt(sameLogin, index % 2 ? first : second)).toBe(401);
+        expect(await attempt(sameLogin, first)).toBe(429);
+        expect(await attempt(sameLogin, second)).toBe(429);
+        expect(await attempt(sameLogin, other)).toBe(401);
+
+        for (let index = 0; index < 88; index++) expect(await attempt(`${first}-${index}`, index % 2 ? first : second)).toBe(401);
+        expect(await attempt('ana', first)).toBe(429);
+        expect(await attempt('ana', second)).toBe(429);
+        expect(await attempt('ana', other)).toBe(200);
+    });
 });
 
 describe('rotas sem login', () => {

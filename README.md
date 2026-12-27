@@ -24,7 +24,7 @@ Antes do último comando, preencha o `.env`:
 | `TOKEN_SECRET` | Chave que assina o login. Gere uma com `openssl rand -hex 32`. |
 | `TOKEN_EXPIRATION` | Quanto tempo o login vale, por exemplo `7d`. |
 | `CORS_ORIGINS` | Endereços de onde a tela pode chamar a API, separados por vírgula. Vazia, vale `http://localhost:3000` e `http://localhost:5173`. |
-| `TRUST_PROXY_HOPS` | Quantos proxies ficam na frente da API. Sem proxy, `0`. |
+| `TRUST_PROXY_HOPS` | Quantos proxies ficam na frente da API. Sem proxy, `0`. O limite de tentativas de login usa esse número para saber o endereço de cada pessoa. |
 
 Em produção: `npm run build` e `npm start`.
 
