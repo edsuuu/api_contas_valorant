@@ -122,6 +122,20 @@ describe('login', () => {
         expect(statuses[99]).toBe(401);
         expect(statuses[100]).toBe(429);
     });
+
+    it('limita as tentativas de um mesmo IP em logins diferentes, e entrar com sucesso não zera essa contagem', async () => {
+        const attempt = (login: string, address: string) => call('POST', '/login', { body: { login, password: PASSWORD }, headers: { 'X-Forwarded-For': address } });
+        const statuses: number[] = [];
+        for (let index = 0; index < 99; index++) {
+            const { status } = await attempt(`inexistente-${index}`, `10.0.0.${index}, 203.0.113.9`);
+            statuses.push(status);
+        }
+
+        expect(new Set(statuses)).toEqual(new Set([401]));
+        expect((await attempt('ana', '203.0.113.9')).status).toBe(200);
+        expect((await attempt('ana', '203.0.113.9')).status).toBe(429);
+        expect((await attempt('ana', '203.0.113.10')).status).toBe(200);
+    });
 });
 
 describe('rotas sem login', () => {
