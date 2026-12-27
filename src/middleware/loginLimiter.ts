@@ -1,3 +1,5 @@
+import { isIPv4, isIPv6, SocketAddress } from 'net';
+
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_KEYS = 50_000;
 
@@ -7,6 +9,23 @@ class LoginLimiter {
     private attempts = new Map<string, { count: number; expiresAt: number }>();
 
     constructor(private readonly max: number) {}
+
+    // Em IPv6 a chave é a rede /64, que costuma ser de uma conexão só. IPv4 escrito dentro de IPv6 vale como IPv4.
+    static networkOf(ip = ''): string {
+        const address = ip.split('%')[0];
+
+        if (!isIPv6(address)) return address;
+
+        const normalized = new SocketAddress({ address, family: 'ipv6' }).address;
+        const mapped = normalized.replace('::ffff:', '');
+
+        if (isIPv4(mapped)) return mapped;
+
+        const [start, end = []] = normalized.split('::').map((part) => part.split(':').filter(Boolean));
+        const zeros = Array(8 - start.length - end.length).fill('0');
+
+        return `${[...start, ...zeros, ...end].slice(0, 4).join(':')}::/64`;
+    }
 
     allow(key: string): boolean {
         const now = Date.now();

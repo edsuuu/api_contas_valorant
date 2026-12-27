@@ -17,9 +17,10 @@ class authController {
                 return res.status(401).json({ errors: ['Credenciais inválidas'] });
             }
 
-            const addressKey = `${req.ip}|${login}`;
+            const network = LoginLimiter.networkOf(req.ip);
+            const addressKey = `${network}|${login}`;
 
-            if (!attemptsByIp.allow(String(req.ip)) || !attemptsByAddress.allow(addressKey) || !attemptsByLogin.allow(login)) {
+            if (!attemptsByIp.allow(network) || !attemptsByAddress.allow(addressKey) || !attemptsByLogin.allow(login)) {
                 return res.status(429).json({ errors: ['Muitas tentativas de login. Tente de novo em 15 minutos.'] });
             }
 
